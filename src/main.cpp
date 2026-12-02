@@ -31,20 +31,22 @@
 // Utilize this component for both emitter and property bps (Although im considering if only property bps should have fields)
 
 SampleScene ss;
-
-
+SampleScene ss2;
+MenuManager mm;
 
 int main()
 {
 	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
 
-	SetTargetFPS(30);
+	SetTargetFPS(40);
 
-	InitWindow(1600, 1200, "Hello Raylib");
+	InitWindow(1200, 800, "Hello Raylib");
 	SearchAndSetResourceDir("resources");
 
-	ss.SetupData();
-	ss.SetupMainScene();
+	SetupData(ss);
+	SetupData2(ss2);
+
+	mm.SetupMainScene();
 
 	State msms;
 	msms = MenuState;
@@ -54,19 +56,25 @@ int main()
 		switch(msms)
 		{
 			case MenuState:
-				ss.MenuScene(msms);
+				mm.MenuScene(msms);
 				break;
 			case SelectParticleState:
-				ss.ParticlePicker(msms);
+				mm.ScenePicker(msms);
 				break;
 			case DisplayParticleState:
 				ss.DisplaySampleScene(msms);
 				break;
-			case BuildParticleState:
-				ss.ParticleBuilder(msms);
+			case DisplayParticleState2:
+				ss2.DisplaySampleScene2(msms);
 				break;
-			case BlueprintState:
-				ss.DisplaySampleScene(msms);
+			case BuildParticleState:
+				mm.ParticleBuilder(msms);
+				break;
+			case BuildEmitterState:
+				mm.EmitterPicker(msms);
+				break;
+			case BuildPropertyState:
+				mm.ParticlePicker(msms);
 				break;
 		}
 	}

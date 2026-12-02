@@ -30,7 +30,7 @@ struct WaveProperty : PropertyBase
 
 		float angle = (globalTime * freq) + uniqueSeed;
 
-		Vector3 wave = { cosf(angle) * amplitude, 0.0f, sinf(angle) * amplitude };
+		Vector3 wave = { cosf(angle) * amplitude, 0.0f, cosf(angle) * amplitude };
 
 		pm->force = baseForce + wave;
 
@@ -46,8 +46,8 @@ struct WaveProperty : PropertyBase
 
 struct SingleForceProperty : PropertyBase
 {
-	Vector3 baseForce = Vector3(0, 0.01, 0);
-	float cap = 1.0f;
+	Vector3 baseForce = Vector3(0, 0.1f, 0);
+	float cap = 0.1f;
 
 	void Update(BaseParticle* pm, float dt, std::vector<BaseParticle*>& particles) override
 	{

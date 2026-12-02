@@ -18,23 +18,55 @@
 unsigned int animIndex = 0;
 unsigned int animCurrentFrame = 0;
 
-inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text)
+inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text, bool isHeld)
 {
-	bool isPressed = false;
+	bool clickedThisFrame = false;
 
-	Rectangle bounds = Rectangle((width - sizeX) / 2.0f, (height - sizeY) / 2.0f, (float)sizeX, (float)sizeY);
-	GuiState state = STATE_NORMAL;
+	bool isInputPinHeld = false;
+	bool isoutputPinHeld = false;
 
-	if (state != STATE_DISABLED)
+	Rectangle boundsDraw = Rectangle((width - sizeX) / 2.0f, (height - sizeY) / 2.0f, (float)sizeX, (float)sizeY);
+	Rectangle boundsCollision = Rectangle((width - sizeX + 10) / 2.0f, (height - sizeY) / 2.0f, (float)sizeX - 10, (float)sizeY);
+
+	Rectangle inputBounds = Rectangle((width - sizeX - 32) / 2.0f, (height - sizeY / 1.8f), (float)sizeX, (float)sizeY);
+	Rectangle outputBounds = Rectangle((width + sizeX - 32) / 2.0f, (height - sizeY / 1.8f), (float)sizeX, (float)sizeY);
+
+	GuiState btnState = isHeld ? STATE_PRESSED : STATE_NORMAL;
+	GuiState inputPinState = isInputPinHeld ? STATE_PRESSED : STATE_NORMAL;
+	GuiState outputPinState = isoutputPinHeld ? STATE_PRESSED : STATE_NORMAL;
+
+	if (btnState != STATE_DISABLED)
 	{
 		Vector2 mousePoint = GetMousePosition();
 
-		if (CheckCollisionPointRec(mousePoint, bounds))
+		if (CheckCollisionPointRec(mousePoint, boundsCollision))
 		{
-			state = STATE_FOCUSED;
-			if (IsMouseButtonDown(MOUSE_LEFT_BUTTON))
+			if (!isHeld) 
+				btnState = STATE_FOCUSED;
+
+			if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
 			{
-				isPressed = true;
+				clickedThisFrame = true;
+			}
+		}
+	}
+
+	Color inputColor = Color(150, 150, 150, 255);
+
+	if (inputPinState != STATE_DISABLED)
+	{
+		Vector2 mousePoint = GetMousePosition();
+
+		if (CheckCollisionPointCircle(mousePoint, { inputBounds.x, inputBounds.y / 2.0f }, 2))
+		{
+			if (!isHeld)
+				inputPinState = STATE_FOCUSED;
+
+			inputColor = Color(255, 0, 0, 255);
+
+			if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+			{
+				clickedThisFrame = true;
 			}
 		}
 	}
@@ -42,22 +74,29 @@ inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const cha
 	Color baseColor = BLANK;
 	Color textColor = Color(225, 225, 225, 255);
 
-	GuiDrawRectangle(bounds, GuiGetStyle(VALUEBOX, BORDER_WIDTH),
-		Fade(GetColor(GuiGetStyle(VALUEBOX, BORDER + (state * 3))), guiAlpha), baseColor);
+	GuiDrawRectangle(boundsDraw, GuiGetStyle(VALUEBOX, BORDER_WIDTH),
+		Fade(GetColor(GuiGetStyle(VALUEBOX, BORDER + (btnState * 3))), guiAlpha), baseColor);
+
+	GuiDrawIcon(212, inputBounds.x, inputBounds.y / 2.0f, 2, inputColor);
+	GuiDrawIcon(212, outputBounds.x, outputBounds.y / 2.0f, 2, BLUE);
+
+	//if (GuiDrawIcon(output, "#80")) { /* ACTION */ }
 
 	if (text != NULL)
 	{
-		GuiDrawText(text, bounds, TEXT_ALIGN_CENTER, textColor);
+		GuiDrawText(text, boundsCollision, TEXT_ALIGN_CENTER, textColor);
 	}
 
-	return isPressed;
+	return clickedThisFrame;
 }
+
 
 inline bool GuiFloatBox(int width, int height, int sizeX, int sizeY, const char* text)
 {
 	bool isPressed = false;
 
 	Rectangle bounds = Rectangle((width - sizeX) / 2.0f, (height - sizeY) / 2.0f, (float)sizeX, (float)sizeY);
+
 	GuiState state = STATE_NORMAL;
 
 	if (state != STATE_DISABLED)
@@ -79,6 +118,7 @@ inline bool GuiFloatBox(int width, int height, int sizeX, int sizeY, const char*
 
 	GuiDrawRectangle(bounds, GuiGetStyle(VALUEBOX, BORDER_WIDTH),
 		Fade(GetColor(GuiGetStyle(VALUEBOX, BORDER + (state * 3))), guiAlpha), baseColor);
+
 
 	if (text != NULL)
 	{
@@ -152,8 +192,8 @@ inline void UpdateEdgePoints(Vector3 start, Vector3 end, int steps, std::vector<
 	}
 }
 
-inline void SetParticlePositions(int modelCount, float modelScale, const Model& model,
-	std::vector<float>& vertexPositions)
+inline void SetParticlePositions(int modelCount, float modelScale, 
+	const Model& model, std::vector<float>& vertexPositions)
 {
 	bool firstTime = vertexPositions.empty();
 	const int steps = 4;
@@ -180,6 +220,12 @@ inline void SetParticlePositions(int modelCount, float modelScale, const Model& 
 				AddEdgePoints(a, b, steps, vertexPositions);
 				AddEdgePoints(b, c, steps, vertexPositions);
 				AddEdgePoints(c, a, steps, vertexPositions);
+				AddEdgePoints(a, b, steps, vertexPositions);
+				AddEdgePoints(b, c, steps, vertexPositions);
+				AddEdgePoints(c, a, steps, vertexPositions);
+				AddEdgePoints(a, b, steps, vertexPositions);
+				AddEdgePoints(b, c, steps, vertexPositions);
+				AddEdgePoints(c, a, steps, vertexPositions);
 			}
 			else
 			{
@@ -191,3 +237,164 @@ inline void SetParticlePositions(int modelCount, float modelScale, const Model& 
 	}
 }
 
+struct MenuManager
+{
+	Vector2 mousePosition;
+	Vector2 windowPosition;
+	Vector2 panOffset = mousePosition;
+	bool dragWindow;
+	bool exitWindow;
+
+	BlueprintBuilder bb;
+
+	void SetupMainScene()
+	{
+		mousePosition = { 0 };
+		windowPosition = { 500, 200 };
+		panOffset = mousePosition;
+		dragWindow = false;
+		exitWindow = false;
+	}
+
+	void MenuScene(State& msms)
+	{
+		BeginDrawing();
+		ClearBackground(BLACK);
+		ShowCursor();
+
+		windowPosition.x += (mousePosition.x - panOffset.x);
+		windowPosition.y += (mousePosition.y - panOffset.y);
+
+		bool createNew = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 20, 150, 50, "Create new");
+		if (createNew)
+			msms = State::BuildParticleState;
+
+		bool openExisting = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 150, 150, 50, "Open existing");
+		if (openExisting)
+			msms = State::SelectParticleState;
+
+		bool exit = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 280, 150, 50, "Exit");
+		if (exit)
+			CloseWindow();
+
+		EndDrawing();
+	}
+
+	void ScenePicker(State& msms)
+	{
+		BeginDrawing();
+		ClearBackground(BLACK);
+		ShowCursor();
+
+		windowPosition.x += (mousePosition.x - panOffset.x);
+		windowPosition.y += (mousePosition.y - panOffset.y);
+
+		// temp
+		bool pressedAny = false;
+		for (int i = 1; i <= 3; i++)
+		{
+			for (int j = 1; j <= 3; j++)
+			{
+				std::string text = "Scene: " + std::to_string(i * j);
+				pressedAny = GuiFloatBox(screenWidth / 4 + (i * 220), screenHeight / 4 + (j * 120), 100, 50, text.c_str());
+				if (pressedAny)
+					if (i * j % 2 == 0)
+						msms = State::DisplayParticleState;
+					else
+						msms = State::DisplayParticleState2;
+			}
+		}
+
+		EndDrawing();
+	}
+
+	void EmitterPicker(State& msms)
+	{
+		BeginDrawing();
+		ClearBackground(BLACK);
+		ShowCursor();
+
+		windowPosition.x += (mousePosition.x - panOffset.x);
+		windowPosition.y += (mousePosition.y - panOffset.y);
+
+		// temp
+		bool pressedAny = false;
+		for (int i = 1; i <= 3; i++)
+		{
+			for (int j = 1; j <= 3; j++)
+			{
+				std::string text = "Emitter: " + std::to_string(i * j);
+				pressedAny = GuiFloatBox(screenWidth / 4 + (i * 220), screenHeight / 4 + (j * 120), 100, 50, text.c_str());
+				if (pressedAny)
+				{
+					bb.AddNewEmitter(i * j);
+					msms = State::BuildParticleState;
+				}
+			}
+		}
+
+		EndDrawing();
+	}
+
+	void ParticlePicker(State& msms)
+	{
+		BeginDrawing();
+		ClearBackground(BLACK);
+		ShowCursor();
+
+		windowPosition.x += (mousePosition.x - panOffset.x);
+		windowPosition.y += (mousePosition.y - panOffset.y);
+
+		// temp
+		bool pressedAny = false;
+		for (int i = 1; i <= 3; i++)
+		{
+			for (int j = 1; j <= 3; j++)
+			{
+				std::string text = "Property: " + std::to_string(i * j);
+				pressedAny = GuiFloatBox(screenWidth / 4 + (i * 220), screenHeight / 4 + (j * 120), 100, 50, text.c_str());
+				if (pressedAny)
+				{
+					bb.AddNewProperty(i * j);
+					msms = State::BuildParticleState;
+				}
+			}
+		}
+
+		EndDrawing();
+	}
+
+	void ParticleBuilder(State& msms)
+	{
+		BeginDrawing();
+		ClearBackground(BLACK);
+		ShowCursor();
+
+		windowPosition.x += (mousePosition.x - panOffset.x);
+		windowPosition.y += (mousePosition.y - panOffset.y);
+
+		bool createNewEmitter = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 20, 150, 50, "Create new emitter");
+		if (createNewEmitter)
+		{
+			msms = BuildEmitterState;
+		}
+
+		bool createNewProperty = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 150, 150, 50, "Add property");
+		if (createNewProperty)
+		{
+			msms = BuildPropertyState;
+		}
+
+		bb.DisplayAllBlueprints();
+
+		bool back = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 280, 150, 50, "Menu");
+		if (back)
+			msms = State::MenuState;
+
+		bool exit = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 410, 150, 50, "Exit");
+		if (exit)
+			CloseWindow();
+
+		EndDrawing();
+	}
+};

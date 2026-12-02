@@ -19,7 +19,6 @@ struct PropertyBase;
 
 struct BaseParticle
 {
-
 	BaseParticle(float _scale, Vector3 _pos)
 	{
 		this->originalScale = _scale;
