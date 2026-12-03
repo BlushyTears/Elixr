@@ -10,45 +10,64 @@
 
 #include "ElixrUtil.h"
 
+#include "raygui.h"
+
 #include <ranges>
 
 int screenWidth = 1600;
 int screenHeight = 1200;
 
-inline bool GuiFloatBox(int width, int height, int sizeX, int sizeY, const char* text);
-inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text, bool isHeld = false);
-
-struct EmitterBlueprint
+enum LayoutBP
 {
-	Vector2 position;
-	// is mouse/joycon holding this, and if so we wanna be able to drag it
-	bool isHeld = false;
-	Vector2 dragOffset;
-	ParticleEmitter* emitterReference = nullptr;
-	std::string name = "Emitter";
+	None,
+	Button,
+	Input,
+	Output,
 };
 
-struct PropertyBlueprint
+inline bool GuiFloatBox(int width, int height, int sizeX, int sizeY, const char* text);
+inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text, LayoutBP lbp, bool& clicked);
+
+struct BaseBlueprint
 {
+	BaseBlueprint* intput = nullptr;
+	BaseBlueprint* output = nullptr;
+	LayoutBP partPressed;
+	// If we clicked any part of the button
+	bool isHeld = false;
 	Vector2 position;
 	// is mouse/joycon holding this, and if so we wanna be able to drag it
-	bool isHeld = false;
 	Vector2 dragOffset;
 	ParticleEmitter* emitterReference = nullptr;
-	std::string name = "Property";
+	std::string name = "Base";
+};
+
+struct EmitterBlueprint : BaseBlueprint
+{
+	EmitterBlueprint()
+	{
+		this->name = "Emitter";
+	}
+};
+
+struct PropertyBlueprint : BaseBlueprint
+{
+	PropertyBlueprint()
+	{
+		this->name = "Property";
+	}
 };
 
 struct BlueprintBuilder
 {
-	std::vector<EmitterBlueprint> emitters;
-	std::vector<PropertyBlueprint> properties;
+	std::vector<BaseBlueprint> blueprints;
 
 	void AddNewEmitter(int idx)
 	{
 		EmitterBlueprint eb;
 		eb.position = Vector2(screenWidth, screenHeight);
 		eb.name = "Emitter: " + std::to_string(idx);
-		emitters.push_back(eb);
+		blueprints.push_back(eb);
 	}
 
 	void AddNewProperty(int idx)
@@ -56,7 +75,7 @@ struct BlueprintBuilder
 		PropertyBlueprint pb;
 		pb.name = "Property: " + std::to_string(idx);
 		pb.position = Vector2(screenWidth, screenHeight);
-		properties.push_back(pb);
+		blueprints.push_back(pb);
 	}
 
 	void DisplayAllBlueprints()
@@ -65,29 +84,35 @@ struct BlueprintBuilder
 			{
 				using ItemType = std::decay_t<decltype(item)>;
 
-				if constexpr (std::is_same_v<ItemType, EmitterBlueprint> ||
-					std::is_same_v<ItemType, PropertyBlueprint>)
+				if constexpr (std::is_same_v<ItemType, BaseBlueprint>)
 				{
-					bool clicked = GuiFloatBoxBP(
+					bool clicked = false;
+					int sizeX = 150;
+					int sizeY = 50;
+
+					item.partPressed = GuiFloatBoxBP(
 						static_cast<int>(item.position.x),
 						static_cast<int>(item.position.y),
-						150, 50, item.name.c_str(), item.isHeld
-					);
+						sizeX, sizeY, item.name.c_str(), item.partPressed, clicked);
 
 					Vector2 scaledMouse = { GetMousePosition().x * 2.0f, GetMousePosition().y * 2.0f };
 
-					if (clicked)
+					if (clicked && item.partPressed == LayoutBP::Button)
 					{
 						item.isHeld = true;
 						item.dragOffset.x = item.position.x - scaledMouse.x;
 						item.dragOffset.y = item.position.y - scaledMouse.y;
 					}
+					else if (item.partPressed == LayoutBP::Output)
+					{
+						DrawLine(item.position.x / 2 + sizeX / 2, item.position.y / 2, scaledMouse.x / 2, scaledMouse.y / 2, WHITE);
+					}
 
 					if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON))
 					{
+						item.partPressed = LayoutBP::None;
 						item.isHeld = false;
 					}
-
 					if (item.isHeld)
 					{
 						item.position.x = scaledMouse.x + item.dragOffset.x;
@@ -96,7 +121,6 @@ struct BlueprintBuilder
 				}
 			};
 
-		std::ranges::for_each(emitters, process);
-		std::ranges::for_each(properties, process);
+		std::ranges::for_each(blueprints, process);
 	}
 };

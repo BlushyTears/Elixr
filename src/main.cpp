@@ -40,7 +40,7 @@ int main()
 
 	SetTargetFPS(40);
 
-	InitWindow(1200, 800, "Hello Raylib");
+	InitWindow(1600, 1200, "Hello Raylib");
 	SearchAndSetResourceDir("resources");
 
 	SetupData(ss);

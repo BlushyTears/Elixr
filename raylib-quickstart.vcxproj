@@ -302,6 +302,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Constants.h" />
     <ClInclude Include="src\CameraController.h" />
     <ClInclude Include="src\ElixrUI.h" />
     <ClInclude Include="src\ElixrUtil.h" />

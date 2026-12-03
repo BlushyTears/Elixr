@@ -18,10 +18,10 @@
 unsigned int animIndex = 0;
 unsigned int animCurrentFrame = 0;
 
-inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text, bool isHeld)
-{
-	bool clickedThisFrame = false;
+enum LayoutBP;
 
+inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text, LayoutBP lbp, bool& clicked)
+{
 	bool isInputPinHeld = false;
 	bool isoutputPinHeld = false;
 
@@ -31,9 +31,18 @@ inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const cha
 	Rectangle inputBounds = Rectangle((width - sizeX - 32) / 2.0f, (height - sizeY / 1.8f), (float)sizeX, (float)sizeY);
 	Rectangle outputBounds = Rectangle((width + sizeX - 32) / 2.0f, (height - sizeY / 1.8f), (float)sizeX, (float)sizeY);
 
-	GuiState btnState = isHeld ? STATE_PRESSED : STATE_NORMAL;
-	GuiState inputPinState = isInputPinHeld ? STATE_PRESSED : STATE_NORMAL;
-	GuiState outputPinState = isoutputPinHeld ? STATE_PRESSED : STATE_NORMAL;
+	GuiState btnState = STATE_NORMAL;
+	GuiState inputPinState = STATE_NORMAL;
+	GuiState outputPinState = STATE_NORMAL;
+
+	if (lbp == LayoutBP::Button)
+		btnState = STATE_PRESSED;
+
+	if (lbp == LayoutBP::Input)
+		inputPinState = STATE_PRESSED;
+
+	if (lbp == LayoutBP::Output)
+		outputPinState = STATE_PRESSED;
 
 	if (btnState != STATE_DISABLED)
 	{
@@ -41,12 +50,13 @@ inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const cha
 
 		if (CheckCollisionPointRec(mousePoint, boundsCollision))
 		{
-			if (!isHeld) 
+			if (lbp != LayoutBP::None)
 				btnState = STATE_FOCUSED;
 
 			if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
 			{
-				clickedThisFrame = true;
+				lbp = LayoutBP::Button;
+				clicked = true;
 			}
 		}
 	}
@@ -57,16 +67,40 @@ inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const cha
 	{
 		Vector2 mousePoint = GetMousePosition();
 
-		if (CheckCollisionPointCircle(mousePoint, { inputBounds.x, inputBounds.y / 2.0f }, 2))
+		if (CheckCollisionPointCircle(mousePoint, { inputBounds.x + 15, inputBounds.y / 2 + 15 }, 15))
 		{
-			if (!isHeld)
+			if (lbp != LayoutBP::None)
 				inputPinState = STATE_FOCUSED;
 
-			inputColor = Color(255, 0, 0, 255);
+			inputColor = Color(50, 50, 50, 255);
 
-			if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+			if (IsMouseButtonDown(MOUSE_LEFT_BUTTON))
 			{
-				clickedThisFrame = true;
+				lbp = LayoutBP::Input;
+				clicked = true;
+				inputColor = Color(50, 50, 255, 255);
+			}
+		}
+	}
+
+	Color outputColor = Color(150, 150, 150, 255);
+
+	if (outputPinState != STATE_DISABLED)
+	{
+		Vector2 mousePoint = GetMousePosition();
+
+		if (CheckCollisionPointCircle(mousePoint, { outputBounds.x + 15, outputBounds.y / 2 + 15 }, 15))
+		{
+			if (lbp != LayoutBP::None)
+				outputPinState = STATE_FOCUSED;
+
+			outputColor = Color(50, 50, 50, 255);
+
+			if (IsMouseButtonDown(MOUSE_LEFT_BUTTON))
+			{
+				lbp = LayoutBP::Output;
+				clicked = true;
+				outputColor = Color(50, 255, 50, 255);
 			}
 		}
 	}
@@ -78,7 +112,7 @@ inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const cha
 		Fade(GetColor(GuiGetStyle(VALUEBOX, BORDER + (btnState * 3))), guiAlpha), baseColor);
 
 	GuiDrawIcon(212, inputBounds.x, inputBounds.y / 2.0f, 2, inputColor);
-	GuiDrawIcon(212, outputBounds.x, outputBounds.y / 2.0f, 2, BLUE);
+	GuiDrawIcon(212, outputBounds.x, outputBounds.y / 2.0f, 2, outputColor);
 
 	//if (GuiDrawIcon(output, "#80")) { /* ACTION */ }
 
@@ -87,16 +121,14 @@ inline bool GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const cha
 		GuiDrawText(text, boundsCollision, TEXT_ALIGN_CENTER, textColor);
 	}
 
-	return clickedThisFrame;
+	return lbp;
 }
-
 
 inline bool GuiFloatBox(int width, int height, int sizeX, int sizeY, const char* text)
 {
 	bool isPressed = false;
 
 	Rectangle bounds = Rectangle((width - sizeX) / 2.0f, (height - sizeY) / 2.0f, (float)sizeX, (float)sizeY);
-
 	GuiState state = STATE_NORMAL;
 
 	if (state != STATE_DISABLED)
@@ -118,7 +150,6 @@ inline bool GuiFloatBox(int width, int height, int sizeX, int sizeY, const char*
 
 	GuiDrawRectangle(bounds, GuiGetStyle(VALUEBOX, BORDER_WIDTH),
 		Fade(GetColor(GuiGetStyle(VALUEBOX, BORDER + (state * 3))), guiAlpha), baseColor);
-
 
 	if (text != NULL)
 	{
