@@ -114,8 +114,6 @@ inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const
 	GuiDrawIcon(212, inputBounds.x, inputBounds.y / 2.0f, 2, inputColor);
 	GuiDrawIcon(212, outputBounds.x, outputBounds.y / 2.0f, 2, outputColor);
 
-	//if (GuiDrawIcon(output, "#80")) { /* ACTION */ }
-
 	if (text != NULL)
 	{
 		GuiDrawText(text, boundsCollision, TEXT_ALIGN_CENTER, textColor);
