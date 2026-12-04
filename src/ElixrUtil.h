@@ -20,7 +20,8 @@ unsigned int animCurrentFrame = 0;
 
 enum LayoutBP;
 
-inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text, LayoutBP lbp, bool& clicked)
+inline std::pair<LayoutBP, LayoutBP>& GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text,
+	std::pair<LayoutBP, LayoutBP>& lbp, bool& clicked)
 {
 	bool isInputPinHeld = false;
 	bool isoutputPinHeld = false;
@@ -35,13 +36,13 @@ inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const
 	GuiState inputPinState = STATE_NORMAL;
 	GuiState outputPinState = STATE_NORMAL;
 
-	if (lbp == LayoutBP::Button)
+	if (lbp.first == LayoutBP::Button)
 		btnState = STATE_PRESSED;
 
-	if (lbp == LayoutBP::Input)
+	if (lbp.first == LayoutBP::Input)
 		inputPinState = STATE_PRESSED;
 
-	if (lbp == LayoutBP::Output)
+	if (lbp.first == LayoutBP::Output)
 		outputPinState = STATE_PRESSED;
 
 	if (btnState != STATE_DISABLED)
@@ -50,12 +51,12 @@ inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const
 
 		if (CheckCollisionPointRec(mousePoint, boundsCollision))
 		{
-			if (lbp != LayoutBP::None)
+			if (lbp.first != LayoutBP::None)
 				btnState = STATE_FOCUSED;
 
 			if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
 			{
-				lbp = LayoutBP::Button;
+				lbp.first = LayoutBP::Button;
 				clicked = true;
 			}
 		}
@@ -69,14 +70,14 @@ inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const
 
 		if (CheckCollisionPointCircle(mousePoint, { inputBounds.x + 15, inputBounds.y / 2 + 15 }, 15))
 		{
-			if (lbp != LayoutBP::None)
+			if (lbp.first != LayoutBP::None)
 				inputPinState = STATE_FOCUSED;
 
 			inputColor = Color(50, 50, 50, 255);
 
 			if (IsMouseButtonDown(MOUSE_LEFT_BUTTON))
 			{
-				lbp = LayoutBP::Input;
+				lbp.first = LayoutBP::Input;
 				clicked = true;
 				inputColor = Color(50, 50, 255, 255);
 			}
@@ -91,14 +92,14 @@ inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const
 
 		if (CheckCollisionPointCircle(mousePoint, { outputBounds.x + 15, outputBounds.y / 2 + 15 }, 15))
 		{
-			if (lbp != LayoutBP::None)
+			if (lbp.first != LayoutBP::None)
 				outputPinState = STATE_FOCUSED;
 
 			outputColor = Color(50, 50, 50, 255);
 
 			if (IsMouseButtonDown(MOUSE_LEFT_BUTTON))
 			{
-				lbp = LayoutBP::Output;
+				lbp.first = LayoutBP::Output;
 				clicked = true;
 				outputColor = Color(50, 255, 50, 255);
 			}
@@ -290,9 +291,6 @@ struct MenuManager
 		BeginDrawing();
 		ClearBackground(BLACK);
 		ShowCursor();
-
-		windowPosition.x += (mousePosition.x - panOffset.x);
-		windowPosition.y += (mousePosition.y - panOffset.y);
 
 		bool createNew = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 20, 150, 50, "Create new");
 		if (createNew)

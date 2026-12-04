@@ -26,13 +26,13 @@ enum LayoutBP
 };
 
 inline bool GuiFloatBox(int width, int height, int sizeX, int sizeY, const char* text);
-inline LayoutBP GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text, LayoutBP lbp, bool& clicked);
+inline std::pair<LayoutBP, LayoutBP>& GuiFloatBoxBP(int width, int height, int sizeX, int sizeY, const char* text, std::pair<LayoutBP, LayoutBP>& lbp, bool& clicked);
 
 struct BaseBlueprint
 {
-	BaseBlueprint* intput = nullptr;
-	BaseBlueprint* output = nullptr;
-	LayoutBP partPressed;
+	int inputIdx = -1;
+	int outputIdx = -1;
+	std::pair<LayoutBP, LayoutBP> componentPressedAndComponentHovered;
 	// If we clicked any part of the button
 	bool isHeld = false;
 	int id = -1;
@@ -129,7 +129,7 @@ struct BlueprintBuilder
 		return false;
 	}
 
-	int GetCurrentHoveringBlueprint(int mouseX, int mouseY)
+	int GetCurrentHoveringBlueprintIdx(int mouseX, int mouseY)
 	{
 		for (int i = 0; i < blueprints.size(); i++)
 		{
@@ -146,46 +146,72 @@ struct BlueprintBuilder
 
 	void DisplayAllBlueprints()
 	{
-		auto process = [&](auto& item)
+		for (auto& item : blueprints)
+		{
+			bool clicked = false;
+
+			item.componentPressedAndComponentHovered = GuiFloatBoxBP(
+				int(item.position.x),
+				int(item.position.y),
+				item.size.x, item.size.y, item.name.c_str(), item.componentPressedAndComponentHovered, clicked);
+
+			Vector2 scaledMouse = { GetMousePosition().x * 2.0f, GetMousePosition().y * 2.0f };
+
+			int idx = GetCurrentHoveringBlueprintIdx(scaledMouse.x, scaledMouse.y);
+
+			if (clicked && item.componentPressedAndComponentHovered.first == LayoutBP::Button)
 			{
-				using ItemType = std::decay_t<decltype(item)>;
-
-				if constexpr (std::is_same_v<ItemType, BaseBlueprint>)
+				item.isHeld = true;
+				item.dragOffset.x = item.position.x - scaledMouse.x;
+				item.dragOffset.y = item.position.y - scaledMouse.y;
+			}
+			else if (item.componentPressedAndComponentHovered.first == LayoutBP::Output)
+			{
+				DrawLine(item.position.x / 2 + item.size.x / 2, item.position.y / 2, scaledMouse.x / 2, scaledMouse.y / 2, WHITE);
+			}
+			if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON))
+			{
+				if (item.componentPressedAndComponentHovered.first == LayoutBP::Output
+					|| item.componentPressedAndComponentHovered.second == LayoutBP::Input)
 				{
-					bool clicked = false;
-
-					item.partPressed = GuiFloatBoxBP(
-						int(item.position.x),
-						int(item.position.y),
-						item.size.x, item.size.y, item.name.c_str(), item.partPressed, clicked);
-
-					Vector2 scaledMouse = { GetMousePosition().x * 2.0f, GetMousePosition().y * 2.0f };
-
-					int idx = GetCurrentHoveringBlueprint(scaledMouse.x, scaledMouse.y);
-
-					if (clicked && item.partPressed == LayoutBP::Button)
+					// bidirectional binding
+					if (idx != -1 && idx != item.id)
 					{
-						item.isHeld = true;
-						item.dragOffset.x = item.position.x - scaledMouse.x;
-						item.dragOffset.y = item.position.y - scaledMouse.y;
-					}
-					else if (item.partPressed == LayoutBP::Output)
-					{
-						DrawLine(item.position.x / 2 + item.size.x / 2, item.position.y / 2, scaledMouse.x / 2, scaledMouse.y / 2, WHITE);
-					}
-					if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON))
-					{
-						item.partPressed = LayoutBP::None;
-						item.isHeld = false;
-					}
-					if (item.isHeld)
-					{
-						item.position.x = scaledMouse.x + item.dragOffset.x;
-						item.position.y = scaledMouse.y + item.dragOffset.y;
+						item.outputIdx = idx;
+						blueprints[idx].inputIdx = item.id;
+
+						std::cout << "MATCH FOUND: " << item.id << " " << item.outputIdx << std::endl;
 					}
 				}
-			};
 
-		std::ranges::for_each(blueprints, process);
+				item.componentPressedAndComponentHovered.first = LayoutBP::None;
+				item.isHeld = false;
+			}
+			if (item.isHeld)
+			{
+				item.position.x = scaledMouse.x + item.dragOffset.x;
+				item.position.y = scaledMouse.y + item.dragOffset.y;
+			}
+
+			if (item.outputIdx != -1)
+			{
+				const auto& target = blueprints[item.outputIdx];
+
+				DrawLine(item.position.x / 2 + item.size.x / 2, item.position.y / 2,
+					target.position.x / 2 - item.size.x / 2, target.position.y / 2, WHITE);
+			}
+		}
+
+		//auto process = [&](auto& item)
+		//	{
+		//		using ItemType = std::decay_t<decltype(item)>;
+
+		//		if constexpr (std::is_same_v<ItemType, BaseBlueprint>)
+		//		{
+		//			
+		//		}
+		//	};
+
+		//std::ranges::for_each(blueprints, process);
 	}
 };

@@ -40,7 +40,10 @@ int main()
 
 	SetTargetFPS(40);
 
-	InitWindow(1600, 1200, "Hello Raylib");
+	InitWindow(1200, 800, "Hello Raylib");
+
+	SetWindowPosition(GetScreenWidth() / 4, GetScreenHeight() / 4);
+
 	SearchAndSetResourceDir("resources");
 
 	SetupData(ss);
