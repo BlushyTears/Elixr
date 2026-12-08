@@ -93,6 +93,15 @@ struct BaseParticle
 struct ParticleEmitter
 {
 	std::vector<BaseParticle*> particles;
+	Model plane;
+
+	std::string MapModel;
+	Model model;
+
+	int ParticlesToSpawn;
+	int animCount;
+	int modelCount;
+	float modelScale;
 
 	void AddParticle(Vector3 _pos, bool shouldDie, Vector3 modelPos)
 	{

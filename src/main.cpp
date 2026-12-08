@@ -34,22 +34,38 @@ SampleScene ss;
 SampleScene ss2;
 MenuManager mm;
 
+
+inline PropertyRegistry CreatePropertyRegistry() {
+	PropertyRegistry registry;
+	registry.Register<WaveProperty>("Wave");
+	registry.Register<SingleForceProperty>("Single Force");
+	registry.Register<RandomColorChangeProperty>("Random Color");
+	registry.Register<ColorStaticProperty>("Static Color");
+	registry.Register<VelocityColorProperty>("Velocity Color");
+	registry.Register<VortexProperty>("Vortex");
+	registry.Register<FadeoutColorProperty>("Fadeout Color");
+	registry.Register<DragProperty>("Drag");
+	registry.Register<PointAttractorProperty>("Point Attractor");
+	registry.Register<FlockbehaviorProperty>("Flock Behavior");
+	return registry;
+}
+
 int main()
 {
 	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
-
 	SetTargetFPS(40);
-
 	InitWindow(1200, 800, "Hello Raylib");
-
 	SetWindowPosition(GetScreenWidth() / 4, GetScreenHeight() / 4);
-
 	SearchAndSetResourceDir("resources");
 
 	SetupData(ss);
 	SetupData2(ss2);
 
-	mm.SetupMainScene();
+	// all behaviors
+	PropertyRegistry registry = CreatePropertyRegistry();
+	SceneManager sm(registry);
+
+	mm.SetupMainScene(registry);
 
 	State msms;
 	msms = MenuState;
@@ -73,11 +89,8 @@ int main()
 			case BuildParticleState:
 				mm.ParticleBuilder(msms);
 				break;
-			case BuildEmitterState:
-				mm.EmitterPicker(msms);
-				break;
 			case BuildPropertyState:
-				mm.ParticlePicker(msms);
+				mm.ParticleSelector(msms, registry);
 				break;
 		}
 	}

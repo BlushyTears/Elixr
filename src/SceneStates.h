@@ -36,7 +36,6 @@ enum State
 	DisplayParticleState,
 	DisplayParticleState2,
 	BuildPropertyState,
-	BuildEmitterState,
 };
 
 struct SampleScene
@@ -165,11 +164,11 @@ struct SampleScene
 		else
 			ShowCursor();
 
-		bool exit = GuiFloatBox(screenWidth / 4, screenHeight * 1.9 + 10, 150, 50, "<- Back");
-		if (exit)
+		bool back = GuiFloatBox(screenWidth / 5.5, screenHeight * 1.2 + 10, 150, 50, "<- Back");
+		if (back)
 			msms = MenuState;
 
-		bool createNew = GuiFloatBox(screenWidth * 1.75, screenHeight * 1.9 + 10, 150, 50, "Add new ->");
+		bool createNew = GuiFloatBox(screenWidth * 1.30, screenHeight * 1.2 + 10, 150, 50, "Add new ->");
 		if (createNew)
 			msms = BuildParticleState;
 
@@ -228,11 +227,11 @@ struct SampleScene
 		else
 			ShowCursor();
 
-		bool exit = GuiFloatBox(screenWidth / 4, screenHeight * 1.9 + 10, 150, 50, "<- Back");
-		if (exit)
+		bool back = GuiFloatBox(screenWidth / 5.5, screenHeight * 1.2 + 10, 150, 50, "<- Back");
+		if (back)
 			msms = MenuState;
 
-		bool createNew = GuiFloatBox(screenWidth * 1.75, screenHeight * 1.9 + 10, 150, 50, "Add new ->");
+		bool createNew = GuiFloatBox(screenWidth * 1.30, screenHeight * 1.2 + 10, 150, 50, "Add new ->");
 		if (createNew)
 			msms = BuildParticleState;
 
@@ -360,3 +359,129 @@ inline void SetupData2(SampleScene& ss)
 		ss.model.materials[i].shader = ss.shader;
 	}
 }
+
+struct Scene
+{
+	std::vector<ParticleEmitter> emitters;
+
+	std::string MapModel;
+	std::vector<float> vertexPositions;
+
+	float pitch = 0.0f;
+	float yaw = 0.0f;
+	float roll = 0.0f;
+
+	void AttatchProperty(int emitterIdx, PropertyBase& pb)
+	{
+		for (auto& particle : emitters[emitterIdx].particles)
+		{
+			// For now we hard code all particles to get the same property,
+			// but in the future i'd be nice to have more control like with sample scene
+			particle->AttatchProperty(&pb);
+		}
+	}
+
+	void CreateEmitter(int emitterIdx, ParticleEmitter& pe)
+	{
+		// hard coded for now
+		for (int i = 0; i < pe.particles.size(); i++)
+		{
+			pe.particles[i]->SetLifeTime(GetRandomFloatRange(0.35, 0.47));
+		}
+
+		pe.MapModel = "RoundedGrid.glb";
+		pe.model = LoadModel(pe.MapModel.c_str());
+
+		pe.modelCount = pe.model.meshCount;
+
+		// example usage
+		//SingleForceProperty sfp;
+		//AttatchProperty(emitterIdx, sfp);
+
+		emitters.push_back(pe);
+	}
+
+	void DisplayScene(State& msms)
+	{
+		for (auto& emitter : emitters)
+		{
+			for (auto& particle : emitter.particles)
+			{
+				ClearBackground(BLACK);
+				
+				SetParticlePositions(emitter.modelCount, emitter.modelScale, emitter.model, vertexPositions);
+				SetTargetFPS(28);
+
+				for (auto* p : emitter.particles)
+				{
+					int v = p->vertexIdx * 3;
+					if (v + 2 < (int)vertexPositions.size())
+					{
+						Vector3 animPos = {
+							vertexPositions[v],
+							vertexPositions[v + 1],
+							vertexPositions[v + 2]
+						};
+						p->startingPos = animPos;
+
+						if (p->properties.empty())
+						{
+							p->position = animPos;
+						}
+					}
+				}
+
+				BeginDrawing();
+				BeginMode3D(camera.cam);
+
+				emitter.plane = LoadModelFromMesh(GenMeshPlane(20.0f, 20.0f, 1, 1));
+
+				DrawModel(emitter.plane, { 0, -1, 0 }, 1.0f, GRAY);
+
+				emitter.ManageParticles();
+				emitter.RenderAllParticles();
+
+				DrawGrid(10, 10.0f);
+				EndMode3D();
+
+				if (IsMouseButtonDown(MouseButton::MOUSE_BUTTON_RIGHT))
+				{
+					HideCursor();
+					UpdateCamera(&camera.cam, CAMERA_FREE);
+				}
+				else
+					ShowCursor();
+
+				bool exit = GuiFloatBox(screenWidth / 4, screenHeight * 1.5 + 10, 150, 50, "<- Back");
+				if (exit)
+					msms = MenuState;
+
+				bool createNew = GuiFloatBox(screenWidth * 1.75, screenHeight * 1.5 + 10, 150, 50, "Add new ->");
+				if (createNew)
+					msms = BuildParticleState;
+
+				Vector3 angle = { DEG2RAD * pitch, DEG2RAD * yaw, DEG2RAD * roll };
+			}
+		}
+		
+		EndDrawing();
+	}
+};
+
+// This will be used instead of Samplescene to be more scalable
+struct SceneManager
+{
+	std::vector<Scene> scenes;
+	PropertyRegistry registryRef;
+
+	SceneManager(PropertyRegistry& _registry)
+	{
+		registryRef = _registry;
+	}
+
+	// Called each time you press "Add emitter" in particle builder
+	void CreateNewScene()
+	{
+		Scene scene;
+	}
+};

@@ -277,13 +277,15 @@ struct MenuManager
 
 	BlueprintBuilder bb;
 
-	void SetupMainScene()
+	void SetupMainScene(PropertyRegistry& _registry)
 	{
 		mousePosition = { 0 };
 		windowPosition = { 500, 200 };
 		panOffset = mousePosition;
 		dragWindow = false;
 		exitWindow = false;
+		
+		bb.registry = &_registry;
 	}
 
 	void MenuScene(State& msms)
@@ -335,7 +337,7 @@ struct MenuManager
 		EndDrawing();
 	}
 
-	void EmitterPicker(State& msms)
+	void ParticleSelector(State& msms, PropertyRegistry& _registry)
 	{
 		BeginDrawing();
 		ClearBackground(BLACK);
@@ -344,47 +346,16 @@ struct MenuManager
 		windowPosition.x += (mousePosition.x - panOffset.x);
 		windowPosition.y += (mousePosition.y - panOffset.y);
 
-		// temp
 		bool pressedAny = false;
-		for (int i = 1; i <= 3; i++)
+		int cols = 3;
+		for (int i = 0; i < _registry.names.size(); i++)
 		{
-			for (int j = 1; j <= 3; j++)
+			std::string text = _registry.names[i];
+			pressedAny = GuiFloatBox(screenWidth / 4 + ((i % cols) * 220), screenHeight / 4 + ((i / cols) * 120), 100, 50, text.c_str());
+			if (pressedAny)
 			{
-				std::string text = "Emitter: " + std::to_string(i * j);
-				pressedAny = GuiFloatBox(screenWidth / 4 + (i * 220), screenHeight / 4 + (j * 120), 100, 50, text.c_str());
-				if (pressedAny)
-				{
-					bb.AddNewEmitter(i * j);
-					msms = State::BuildParticleState;
-				}
-			}
-		}
-
-		EndDrawing();
-	}
-
-	void ParticlePicker(State& msms)
-	{
-		BeginDrawing();
-		ClearBackground(BLACK);
-		ShowCursor();
-
-		windowPosition.x += (mousePosition.x - panOffset.x);
-		windowPosition.y += (mousePosition.y - panOffset.y);
-
-		// temp
-		bool pressedAny = false;
-		for (int i = 1; i <= 3; i++)
-		{
-			for (int j = 1; j <= 3; j++)
-			{
-				std::string text = "Property: " + std::to_string(i * j);
-				pressedAny = GuiFloatBox(screenWidth / 4 + (i * 220), screenHeight / 4 + (j * 120), 100, 50, text.c_str());
-				if (pressedAny)
-				{
-					bb.AddNewProperty(i * j);
-					msms = State::BuildParticleState;
-				}
+				bb.AddNewProperty(_registry.names[i]);
+				msms = State::BuildParticleState;
 			}
 		}
 
@@ -403,9 +374,8 @@ struct MenuManager
 		bool createNewEmitter = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 20, 150, 50, "Create new emitter");
 		if (createNewEmitter)
 		{
-			msms = BuildEmitterState;
+			bb.AddNewEmitter();
 		}
-
 		bool createNewProperty = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 150, 150, 50, "Add property");
 		if (createNewProperty)
 		{

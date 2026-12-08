@@ -1,8 +1,12 @@
 #pragma once
 
+#include <functional>
 #include <vector>
 #include <queue>
 #include <random>
+#include <memory>
+#include <string>
+#include <unordered_map>
 
 #include "raylib.h"
 #include "raymath.h"
@@ -14,6 +18,34 @@ struct PropertyBase
 	virtual ~PropertyBase() = default;
 	virtual void Update(BaseParticle* pm, float dt, std::vector<BaseParticle*>& particles) = 0;
 	virtual void UpdateTarget(BaseParticle* pm) {};
+};
+
+struct PropertyRegistry
+{
+	using CreatorFn = std::function<std::unique_ptr<PropertyBase>()>;
+
+	template<typename T>
+	void Register(const std::string& displayName)
+	{
+		creators[displayName] = []() { 
+			return std::make_unique<T>();
+		};
+
+		names.push_back(displayName);
+	}
+
+	std::unique_ptr<PropertyBase> Create(const std::string& displayName) const {
+		auto it = creators.find(displayName);
+
+		return (it != creators.end()) ? it->second() : nullptr;
+	}
+
+	const std::vector<std::string>& GetRegisteredNames() const { 
+		return names;
+	}
+
+	std::unordered_map<std::string, CreatorFn> creators;
+	std::vector<std::string> names;
 };
 
 struct WaveProperty : PropertyBase
