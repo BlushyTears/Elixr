@@ -34,7 +34,6 @@ SampleScene ss;
 SampleScene ss2;
 MenuManager mm;
 
-
 inline PropertyRegistry CreatePropertyRegistry() {
 	PropertyRegistry registry;
 	registry.Register<WaveProperty>("Wave");
@@ -52,6 +51,10 @@ inline PropertyRegistry CreatePropertyRegistry() {
 
 int main()
 {
+	int selectedScene = 0;
+	State msms;
+	msms = MenuState;
+
 	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
 	SetTargetFPS(40);
 	InitWindow(1200, 800, "Hello Raylib");
@@ -67,9 +70,6 @@ int main()
 
 	mm.SetupMainScene(registry);
 
-	State msms;
-	msms = MenuState;
-
 	while (!WindowShouldClose())
 	{
 		switch(msms)
@@ -78,7 +78,7 @@ int main()
 				mm.MenuScene(msms);
 				break;
 			case SelectParticleState:
-				mm.ScenePicker(msms);
+				mm.ScenePicker(msms, selectedScene, sm.scenes);
 				break;
 			case DisplayParticleState:
 				ss.DisplaySampleScene(msms);
@@ -87,10 +87,13 @@ int main()
 				ss2.DisplaySampleScene2(msms);
 				break;
 			case BuildParticleState:
-				mm.ParticleBuilder(msms);
+				mm.ParticleBuilder(msms, selectedScene);
 				break;
 			case BuildPropertyState:
-				mm.ParticleSelector(msms, registry);
+				mm.PropertySelector(msms, registry);
+				break;
+			case SceneManagerState:
+				sm.DisplaySelectedScene(selectedScene, msms);
 				break;
 		}
 	}

@@ -309,7 +309,7 @@ struct MenuManager
 		EndDrawing();
 	}
 
-	void ScenePicker(State& msms)
+	void ScenePicker(State& msms, int& selectedScene, std::vector<Scene>& scenes)
 	{
 		BeginDrawing();
 		ClearBackground(BLACK);
@@ -318,26 +318,23 @@ struct MenuManager
 		windowPosition.x += (mousePosition.x - panOffset.x);
 		windowPosition.y += (mousePosition.y - panOffset.y);
 
-		// temp
-		bool pressedAny = false;
-		for (int i = 1; i <= 3; i++)
+		int cols = 3;
+		for (int i = 0; i < scenes.size(); i++)
 		{
-			for (int j = 1; j <= 3; j++)
+			std::string text = "Scene: " + std::to_string(i);
+			bool pressedAny = false;
+			pressedAny = GuiFloatBox(screenWidth / 4 + ((i % cols) * 220), screenHeight / 4 + ((i / cols) * 120), 100, 50, text.c_str());
+			if (pressedAny)
 			{
-				std::string text = "Scene: " + std::to_string(i * j);
-				pressedAny = GuiFloatBox(screenWidth / 4 + (i * 220), screenHeight / 4 + (j * 120), 100, 50, text.c_str());
-				if (pressedAny)
-					if (i * j % 2 == 0)
-						msms = State::DisplayParticleState;
-					else
-						msms = State::DisplayParticleState2;
+				selectedScene = i;
+				msms = State::SceneManagerState;
 			}
 		}
 
 		EndDrawing();
 	}
 
-	void ParticleSelector(State& msms, PropertyRegistry& _registry)
+	void PropertySelector(State& msms, PropertyRegistry& _registry)
 	{
 		BeginDrawing();
 		ClearBackground(BLACK);
@@ -362,7 +359,7 @@ struct MenuManager
 		EndDrawing();
 	}
 
-	void ParticleBuilder(State& msms)
+	void ParticleBuilder(State& msms, int& selectedScene)
 	{
 		BeginDrawing();
 		ClearBackground(BLACK);
@@ -381,7 +378,6 @@ struct MenuManager
 		{
 			msms = BuildPropertyState;
 		}
-
 		bb.DisplayAllBlueprints();
 
 		bool back = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 280, 150, 50, "Menu");

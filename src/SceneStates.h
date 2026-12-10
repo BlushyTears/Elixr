@@ -36,6 +36,7 @@ enum State
 	DisplayParticleState,
 	DisplayParticleState2,
 	BuildPropertyState,
+	SceneManagerState, // this will be the main driver for making new particles
 };
 
 struct SampleScene
@@ -381,7 +382,7 @@ struct Scene
 		}
 	}
 
-	void CreateEmitter(int emitterIdx, ParticleEmitter& pe)
+	void CreateEmitter(ParticleEmitter& pe)
 	{
 		// hard coded for now
 		for (int i = 0; i < pe.particles.size(); i++)
@@ -479,9 +480,30 @@ struct SceneManager
 		registryRef = _registry;
 	}
 
-	// Called each time you press "Add emitter" in particle builder
-	void CreateNewScene()
+	void CreateTestScene()
 	{
 		Scene scene;
+		scenes.push_back(scene);
+		
+		// simple test nothing else
+		ParticleEmitter pe;
+		scene.CreateEmitter(pe);
+	}
+
+	void DisplaySelectedScene(int selectedSceneIdx, State& msms)
+	{
+		scenes[selectedSceneIdx].DisplayScene(msms);
+	}
+
+	void AppendEmitter(int sceneIdx, ParticleEmitter emitter)
+	{
+		// Todo: Do stuff like change spawn pos and such of emitter here
+		scenes[sceneIdx].CreateEmitter(emitter);
+	}
+
+	void AppendProperty(int sceneIdx, int emitterIdx, PropertyBase& property)
+	{
+		// Todo: Map correctly selected emitter here
+		scenes[sceneIdx].AttatchProperty(emitterIdx, property);
 	}
 };
