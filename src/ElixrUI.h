@@ -42,6 +42,7 @@ struct BaseBlueprint
 	std::pair<LayoutBP, LayoutBP> componentPressedAndComponentHovered;
 	// If we clicked any part of the button
 	bool isHeld = false;
+	bool wasJustAdded = true;
 	int id = -1;
 	Vector2 position;
 	Vector2 size = { 150, 50 };
@@ -75,6 +76,7 @@ struct BlueprintBuilder
 {
 	std::vector<BaseBlueprint> blueprints;
 	PropertyRegistry* registry = nullptr;
+	bool isDirty = false; // has the graph changed
 
 	void AddNewEmitter()
 	{
@@ -98,6 +100,7 @@ struct BlueprintBuilder
 
 		eb.id = blueprints.size();
 		blueprints.push_back(eb);
+		isDirty = true;
 	}
 
 	void AddNewProperty(std::string propertyType)
@@ -122,6 +125,7 @@ struct BlueprintBuilder
 
 		pb.id = blueprints.size();
 		blueprints.push_back(pb);
+		isDirty = true;
 	}
 
 	bool isEstateOccupied(BaseBlueprint bp)
@@ -242,7 +246,6 @@ struct BlueprintBuilder
 				item.position.x = scaledMouse.x + item.dragOffset.x;
 				item.position.y = scaledMouse.y + item.dragOffset.y;
 			}
-
 			for (int outIdx : item.outputIndices)
 			{
 				const auto& target = blueprints[outIdx];

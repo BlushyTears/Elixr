@@ -267,15 +267,15 @@ inline void SetParticlePositions(int modelCount, float modelScale,
 	}
 }
 
+// this probably should be moved to ui header
 struct MenuManager
 {
-	Vector2 mousePosition;
-	Vector2 windowPosition;
-	Vector2 panOffset = mousePosition;
-	bool dragWindow;
-	bool exitWindow;
-
-	BlueprintBuilder bb;
+	Vector2 mousePosition = { 0 };
+	Vector2 windowPosition = { 500, 200 };
+	Vector2 panOffset = { 0 };
+	bool dragWindow = false;
+	bool exitWindow = false;
+	PropertyRegistry* registry = nullptr;
 
 	void SetupMainScene(PropertyRegistry& _registry)
 	{
@@ -284,27 +284,30 @@ struct MenuManager
 		panOffset = mousePosition;
 		dragWindow = false;
 		exitWindow = false;
-		
-		bb.registry = &_registry;
+		registry = &_registry;
 	}
 
-	void MenuScene(State& msms)
+	void MenuScene(State& msms, int& selectedScene, SceneManager& sm)
 	{
 		BeginDrawing();
 		ClearBackground(BLACK);
 		ShowCursor();
 
-		bool createNew = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 20, 150, 50, "Create new");
-		if (createNew)
+		if (GuiFloatBox(screenWidth / 4, screenHeight / 4 + 20, 150, 50, "Create new"))
+		{
+			selectedScene = sm.CreateNewScene(*registry);
 			msms = State::BuildParticleState;
+		}
 
-		bool openExisting = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 150, 150, 50, "Open existing");
-		if (openExisting)
+		if (GuiFloatBox(screenWidth / 4, screenHeight / 4 + 150, 150, 50, "Open existing"))
+		{
 			msms = State::SelectParticleState;
+		}
 
-		bool exit = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 280, 150, 50, "Exit");
-		if (exit)
+		if (GuiFloatBox(screenWidth / 4, screenHeight / 4 + 280, 150, 50, "Exit"))
+		{
 			CloseWindow();
+		}
 
 		EndDrawing();
 	}
@@ -315,43 +318,42 @@ struct MenuManager
 		ClearBackground(BLACK);
 		ShowCursor();
 
-		windowPosition.x += (mousePosition.x - panOffset.x);
-		windowPosition.y += (mousePosition.y - panOffset.y);
-
 		int cols = 3;
-		for (int i = 0; i < scenes.size(); i++)
+		for (int i = 0; i < (int)scenes.size(); i++)
 		{
 			std::string text = "Scene: " + std::to_string(i);
-			bool pressedAny = false;
-			pressedAny = GuiFloatBox(screenWidth / 4 + ((i % cols) * 220), screenHeight / 4 + ((i / cols) * 120), 100, 50, text.c_str());
-			if (pressedAny)
+			if (GuiFloatBox(screenWidth / 4 + ((i % cols) * 220),
+				screenHeight / 4 + ((i / cols) * 120), 100, 50, text.c_str()))
 			{
 				selectedScene = i;
 				msms = State::SceneManagerState;
 			}
 		}
 
+		if (GuiFloatBox(screenWidth / 4, screenHeight * 1.2 + 10, 150, 50, "<- Back"))
+		{
+			msms = State::MenuState;
+		}
+
 		EndDrawing();
 	}
 
-	void PropertySelector(State& msms, PropertyRegistry& _registry)
+	void PropertySelector(State& msms, int selectedScene, SceneManager& sm)
 	{
 		BeginDrawing();
 		ClearBackground(BLACK);
 		ShowCursor();
 
-		windowPosition.x += (mousePosition.x - panOffset.x);
-		windowPosition.y += (mousePosition.y - panOffset.y);
+		auto& activeBB = sm.blueprintsList[selectedScene];
 
-		bool pressedAny = false;
 		int cols = 3;
-		for (int i = 0; i < _registry.names.size(); i++)
+		for (int i = 0; i < (int)registry->names.size(); i++)
 		{
-			std::string text = _registry.names[i];
-			pressedAny = GuiFloatBox(screenWidth / 4 + ((i % cols) * 220), screenHeight / 4 + ((i / cols) * 120), 100, 50, text.c_str());
-			if (pressedAny)
+			std::string text = registry->names[i];
+			if (GuiFloatBox(screenWidth / 4 + ((i % cols) * 220),
+				screenHeight / 4 + ((i / cols) * 120), 100, 50, text.c_str()))
 			{
-				bb.AddNewProperty(_registry.names[i]);
+				activeBB.AddNewProperty(registry->names[i]);
 				msms = State::BuildParticleState;
 			}
 		}
@@ -359,35 +361,43 @@ struct MenuManager
 		EndDrawing();
 	}
 
-	void ParticleBuilder(State& msms, int& selectedScene)
+	void ParticleBuilder(State& msms, int selectedScene, SceneManager& sm)
 	{
 		BeginDrawing();
 		ClearBackground(BLACK);
 		ShowCursor();
 
-		windowPosition.x += (mousePosition.x - panOffset.x);
-		windowPosition.y += (mousePosition.y - panOffset.y);
+		auto& activeBB = sm.blueprintsList[selectedScene];
 
-		bool createNewEmitter = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 20, 150, 50, "Create new emitter");
-		if (createNewEmitter)
+		if (GuiFloatBox(screenWidth / 4, screenHeight / 4 + 20, 150, 50, "Create new emitter"))
 		{
-			bb.AddNewEmitter();
+			activeBB.AddNewEmitter();
 		}
-		bool createNewProperty = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 150, 150, 50, "Add property");
-		if (createNewProperty)
-		{
-			msms = BuildPropertyState;
-		}
-		bb.DisplayAllBlueprints();
 
-		bool back = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 280, 150, 50, "Menu");
-		if (back)
+		if (GuiFloatBox(screenWidth / 4, screenHeight / 4 + 150, 150, 50, "Add property"))
+		{
+			msms = State::BuildPropertyState;
+		}
+
+		activeBB.DisplayAllBlueprints();
+
+		if (GuiFloatBox(screenWidth / 4, screenHeight / 4 + 280, 150, 50, "Menu"))
+		{
 			msms = State::MenuState;
+		}
 
-		bool exit = GuiFloatBox(screenWidth / 4, screenHeight / 4 + 410, 150, 50, "Exit");
-		if (exit)
+		if (GuiFloatBox(screenWidth / 4, screenHeight / 4 + 410, 150, 50, "Exit"))
+		{
 			CloseWindow();
+		}
+
+		if (GuiFloatBox(screenWidth * 1.3, screenHeight * 1.2, 150, 50, "Open Scene ->"))
+		{
+			sm.UpdateScene(selectedScene);
+			msms = State::SceneManagerState;
+		}
 
 		EndDrawing();
 	}
+
 };

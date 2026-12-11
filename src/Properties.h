@@ -92,8 +92,8 @@ struct SingleForceProperty : PropertyBase
 struct RandomColorChangeProperty : PropertyBase
 {
 	// To do: replace datastructures like this with domain specific ones to reduce potential confusion
-	Vector4 minColor = { 0, 0, 0, 100 };
-	Vector4 maxColor = { 255, 255, 255, 255 };
+	Vector4 minColor = { 100, 100, 255, 100 };
+	Vector4 maxColor = { 200, 255, 255, 255 };
 
 	void Update(BaseParticle* pm, float dt, std::vector<BaseParticle*>& particles) override
 	{
@@ -347,7 +347,6 @@ struct FlockbehaviorProperty : PropertyBase
 
 		if (pm->idx == 0)
 		{
-			DrawSphere(globalTarget, 1.0f, PURPLE);
 			currentTimer -= dt;
 			if (currentTimer <= 0)
 			{
